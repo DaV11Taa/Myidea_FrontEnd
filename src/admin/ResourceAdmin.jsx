@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { uploadImage } from './uploadImage'
+import { authFetch } from './auth'
 
 const API_URL = import.meta.env.VITE_API_URL
 
@@ -33,18 +34,24 @@ export default function ResourceAdmin({ resource, title, fields, columns }) {
 
 	// Load the list again whenever reloadKey changes
 	useEffect(() => {
-		fetch(`${API_URL}/api/${resource}`)
-			.then((res) => res.json())
-			.then(setItems)
+		authFetch(`${API_URL}/api/${resource}`)
+			.then(async (res) => {
+				const data = await res.json()
+				// 401 or 403 come back as { message }, not as a list
+				if (!res.ok) throw new Error(data.message || 'Could not load the list')
+				setItems(data)
+			})
 			.catch((err) => setError(err.message))
 	}, [resource, reloadKey])
 
 	// Load the choices for every select field
 	useEffect(() => {
 		for (const f of fields.filter((f) => f.type === 'select')) {
-			fetch(`${API_URL}/api/${f.optionsFrom}`)
-				.then((res) => res.json())
-				.then((list) => setOptions((prev) => ({ ...prev, [f.name]: list })))
+			authFetch(`${API_URL}/api/${f.optionsFrom}`)
+				.then(async (res) => {
+					const list = await res.json()
+					if (res.ok) setOptions((prev) => ({ ...prev, [f.name]: list }))
+				})
 		}
 	}, [fields])
 
@@ -94,7 +101,7 @@ export default function ResourceAdmin({ resource, title, fields, columns }) {
 			else if (v === '' && f.type !== 'checkbox') body[f.name] = undefined
 			else body[f.name] = v
 		}
-		const res = await fetch(`${API_URL}/api/${resource}${editingId ? `/${editingId}` : ''}`, {
+		const res = await authFetch(`${API_URL}/api/${resource}${editingId ? `/${editingId}` : ''}`, {
 			method: editingId ? 'PUT' : 'POST',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify(body),
@@ -107,7 +114,7 @@ export default function ResourceAdmin({ resource, title, fields, columns }) {
 
 	async function handleDelete(item) {
 		if (!window.confirm('Delete this item?')) return
-		const res = await fetch(`${API_URL}/api/${resource}/${item._id}`, { method: 'DELETE' })
+		const res = await authFetch(`${API_URL}/api/${resource}/${item._id}`, { method: 'DELETE' })
 		const data = await res.json()
 		if (!res.ok) return setError(data.message || 'Could not delete')
 		load()
@@ -153,7 +160,7 @@ export default function ResourceAdmin({ resource, title, fields, columns }) {
 								</div>
 							</div>
 						)}
-						{['text', 'number', 'email'].includes(f.type) && (
+						{['text', 'number', 'email', 'password'].includes(f.type) && (
 							<input type={f.type} value={form[f.name]} onChange={(e) => setField(f.name, e.target.value)} />
 						)}
 					</label>
