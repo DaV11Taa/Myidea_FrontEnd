@@ -8,7 +8,8 @@ const API_URL = import.meta.env.VITE_API_URL
 function emptyForm(fields) {
 	const form = {}
 	for (const f of fields) {
-		if (f.type === 'checkbox') form[f.name] = true
+		if (f.default !== undefined) form[f.name] = f.default
+		else if (f.type === 'checkbox') form[f.name] = true
 		else if (f.type === 'images') form[f.name] = []
 		else form[f.name] = ''
 	}
@@ -22,9 +23,9 @@ function toFormValue(field, value) {
 	return value
 }
 
-export default function ResourceAdmin({ resource, title, fields, columns }) {
+export default function ResourceAdmin({ resource, title, fields, columns, searchable = false, filters = [], rowActions = [] }) {
 	const [items, setItems] = useState([])
-	const [options, setOptions] = useState({}) // for select fields
+	const [options, setOptions] = useState({}) // choices for select fields and filters, by resource name
 	const [form, setForm] = useState(emptyForm(fields))
 	const [editingId, setEditingId] = useState(null)
 	const [error, setError] = useState('')
@@ -32,28 +33,49 @@ export default function ResourceAdmin({ resource, title, fields, columns }) {
 
 	const [reloadKey, setReloadKey] = useState(0)
 
-	// Load the list again whenever reloadKey changes
+	// Search and pages
+	const [searchInput, setSearchInput] = useState('') // what is typed
+	const [search, setSearch] = useState('') // what was searched
+	const [filterInput, setFilterInput] = useState({}) // what is chosen in the filter bar
+	const [applied, setApplied] = useState({}) // the filters in use
+	const [page, setPage] = useState(1)
+	const [pages, setPages] = useState(1)
+	const [total, setTotal] = useState(0)
+
+	// Load one page of the list again whenever the page, the search or reloadKey changes
 	useEffect(() => {
-		authFetch(`${API_URL}/api/${resource}`)
+		const params = new URLSearchParams({ page, limit: 10 })
+		if (search) params.set('search', search)
+		for (const [name, value] of Object.entries(applied)) {
+			if (value !== '' && value !== undefined) params.set(name, value)
+		}
+		authFetch(`${API_URL}/api/${resource}?${params}`)
 			.then(async (res) => {
 				const data = await res.json()
 				// 401 or 403 come back as { message }, not as a list
 				if (!res.ok) throw new Error(data.message || 'Could not load the list')
-				setItems(data)
+				// A route without pages yet answers with a plain array: show it all on one page
+				const list = Array.isArray(data) ? data : data.items
+				setItems(list)
+				setPages(data.pages || 1)
+				setTotal(data.total ?? list.length)
+				// The last item of the last page was deleted: go one page back
+				if (list.length === 0 && page > 1) setPage((p) => p - 1)
 			})
 			.catch((err) => setError(err.message))
-	}, [resource, reloadKey])
+	}, [resource, reloadKey, page, search, applied])
 
-	// Load the choices for every select field
+	// Load the choices for every select field and select filter (each resource only once)
 	useEffect(() => {
-		for (const f of fields.filter((f) => f.type === 'select')) {
-			authFetch(`${API_URL}/api/${f.optionsFrom}`)
+		const sources = new Set([...fields, ...filters].map((f) => f.optionsFrom).filter(Boolean))
+		for (const source of sources) {
+			authFetch(`${API_URL}/api/${source}`)
 				.then(async (res) => {
 					const list = await res.json()
-					if (res.ok) setOptions((prev) => ({ ...prev, [f.name]: list }))
+					if (res.ok) setOptions((prev) => ({ ...prev, [source]: list }))
 				})
 		}
-	}, [fields])
+	}, [fields, filters])
 
 	function load() {
 		setReloadKey((k) => k + 1)
@@ -87,6 +109,39 @@ export default function ResourceAdmin({ resource, title, fields, columns }) {
 			setError(err.message)
 		} finally {
 			setUploading(false)
+		}
+	}
+
+	function handleSearch(e) {
+		e.preventDefault()
+		setPage(1)
+		setSearch(searchInput.trim())
+		setApplied(filterInput)
+	}
+
+	function clearSearch() {
+		setSearchInput('')
+		setSearch('')
+		setFilterInput({})
+		setApplied({})
+		setPage(1)
+	}
+
+	// The choices of one filter: fixed options, or the items of another resource
+	function filterChoices(f) {
+		if (f.options) return f.options
+		return (options[f.optionsFrom] || []).map((o) => ({ value: o._id, label: o[f.optionLabel || 'name'] }))
+	}
+
+	const somethingApplied = search || Object.values(applied).some((v) => v !== '' && v !== undefined)
+
+	async function runAction(action, item) {
+		setError('')
+		try {
+			await action.onClick(item)
+			load()
+		} catch (err) {
+			setError(err.message)
 		}
 	}
 
@@ -139,7 +194,7 @@ export default function ResourceAdmin({ resource, title, fields, columns }) {
 						{f.type === 'select' && (
 							<select value={form[f.name]} onChange={(e) => setField(f.name, e.target.value)}>
 								<option value="">Choose...</option>
-								{(options[f.name] || []).map((o) => (
+								{(options[f.optionsFrom] || []).map((o) => (
 									<option key={o._id} value={o._id}>{o[f.optionLabel || 'name']}</option>
 								))}
 							</select>
@@ -171,7 +226,40 @@ export default function ResourceAdmin({ resource, title, fields, columns }) {
 				</div>
 			</form>
 
-			<table style={{ marginTop: 24 }}>
+			{(searchable || filters.length > 0) && (
+				<form onSubmit={handleSearch} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end', marginTop: 24 }}>
+					{searchable && (
+						<input type="search" placeholder="Search..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
+					)}
+					{filters.map((f) => (
+						<label key={f.name} style={{ display: 'grid', gap: 2 }}>
+							{f.label || f.name}
+							{f.type === 'number' ? (
+								<input
+									type="number"
+									value={filterInput[f.name] ?? ''}
+									onChange={(e) => setFilterInput((prev) => ({ ...prev, [f.name]: e.target.value }))}
+									style={{ width: 90 }}
+								/>
+							) : (
+								<select
+									value={filterInput[f.name] ?? ''}
+									onChange={(e) => setFilterInput((prev) => ({ ...prev, [f.name]: e.target.value }))}
+								>
+									<option value="">{f.allLabel || 'All'}</option>
+									{filterChoices(f).map((o) => (
+										<option key={o.value} value={o.value}>{o.label}</option>
+									))}
+								</select>
+							)}
+						</label>
+					))}
+					<button type="submit">Search</button>
+					{somethingApplied && <button type="button" onClick={clearSearch}>Clear</button>}
+				</form>
+			)}
+
+			<table style={{ marginTop: 16 }}>
 				<thead>
 					<tr>
 						{columns.map((c) => <th key={c.key}>{c.label || c.key}</th>)}
@@ -187,11 +275,22 @@ export default function ResourceAdmin({ resource, title, fields, columns }) {
 							<td>
 								<button onClick={() => startEdit(item)}>Edit</button>
 								<button onClick={() => handleDelete(item)}>Delete</button>
+								{rowActions.map((action) => (
+									<button key={action.name} onClick={() => runAction(action, item)}>
+										{action.label(item)}
+									</button>
+								))}
 							</td>
 						</tr>
 					))}
 				</tbody>
 			</table>
+
+			<div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 12 }}>
+				<button onClick={() => setPage((p) => p - 1)} disabled={page <= 1}>Previous</button>
+				<span>Page {page} of {pages} · {total} items</span>
+				<button onClick={() => setPage((p) => p + 1)} disabled={page >= pages}>Next</button>
+			</div>
 		</section>
 	)
 }
