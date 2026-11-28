@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import ResourceAdmin from './ResourceAdmin'
 import LoginForm from './LoginForm'
 import Dashboard from './Dashboard'
+import PriceCheck from './PriceCheck'
 import { getToken, clearToken, authFetch } from './auth'
 
 const API_URL = import.meta.env.VITE_API_URL
@@ -13,6 +14,9 @@ const productFields = [
 	{ name: 'price', type: 'number' },
 	{ name: 'stock', type: 'number' },
 	{ name: 'category', type: 'select', optionsFrom: 'categories', optionLabel: 'name' },
+	{ name: 'brand', type: 'text' },
+	{ name: 'stripePriceId', type: 'text', label: 'Stripe price id (price_...)' },
+	{ name: 'specs', type: 'specs' }, // one per line: "KV: 1950"
 	{ name: 'images', type: 'images' },
 	{ name: 'isActive', type: 'checkbox' },
 ]
@@ -51,6 +55,7 @@ const productFilters = [
 ]
 const productColumns = [
 	{ key: 'title' },
+	{ key: 'brand' },
 	{ key: 'price' },
 	{ key: 'stock' },
 	{ key: 'category', render: (p) => p.category?.name },
@@ -111,6 +116,7 @@ export default function AdminPage() {
 				<button onClick={() => setTab('products')}>Products</button>
 				<button onClick={() => setTab('categories')}>Categories</button>
 				<button onClick={() => setTab('users')}>Users</button>
+				<button onClick={() => setTab('prices')}>Price check</button>
 				<button onClick={logout} style={{ marginLeft: 'auto' }}>Log out</button>
 			</nav>
 			{tab === 'dashboard' && <Dashboard />}
@@ -137,6 +143,7 @@ export default function AdminPage() {
 					rowActions={userActions}
 				/>
 			)}
+			{tab === 'prices' && <PriceCheck />}
 		</div>
 	)
 }

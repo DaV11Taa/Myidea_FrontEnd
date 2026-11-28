@@ -16,10 +16,30 @@ function emptyForm(fields) {
 	return form
 }
 
+// [{ label: 'KV', value: '1950' }] → "KV: 1950" (one spec per line, for the textarea)
+function specsToText(specs) {
+	return specs.map((s) => `${s.label}: ${s.value}`).join('\n')
+}
+
+// "KV: 1950\nSize: 2207" → [{ label: 'KV', value: '1950' }, ...]. Empty lines are skipped
+function textToSpecs(text) {
+	const specs = []
+	for (const line of text.split('\n')) {
+		if (line.trim() === '') continue
+		const colon = line.indexOf(':')
+		const label = line.slice(0, colon).trim()
+		const value = line.slice(colon + 1).trim()
+		if (colon === -1 || !label || !value) throw new Error(`Spec "${line.trim()}" needs a label and a value, like KV: 1950`)
+		specs.push({ label, value })
+	}
+	return specs
+}
+
 // A populated reference comes back as an object. The form needs only its id.
 function toFormValue(field, value) {
 	if (value === undefined || value === null) return emptyForm([field])[field.name]
 	if (field.type === 'select' && typeof value === 'object') return value._id
+	if (field.type === 'specs') return specsToText(value)
 	return value
 }
 
@@ -153,7 +173,14 @@ export default function ResourceAdmin({ resource, title, fields, columns, search
 		for (const f of fields) {
 			const v = form[f.name]
 			if (f.type === 'number') body[f.name] = v === '' ? undefined : Number(v)
-			else if (v === '' && f.type !== 'checkbox') body[f.name] = undefined
+			// specs are always sent, so emptying the box removes them
+			else if (f.type === 'specs') {
+				try {
+					body[f.name] = textToSpecs(v)
+				} catch (err) {
+					return setError(err.message)
+				}
+			} else if (v === '' && f.type !== 'checkbox') body[f.name] = undefined
 			else body[f.name] = v
 		}
 		const res = await authFetch(`${API_URL}/api/${resource}${editingId ? `/${editingId}` : ''}`, {
@@ -187,6 +214,14 @@ export default function ResourceAdmin({ resource, title, fields, columns, search
 						{f.label || f.name}
 						{f.type === 'textarea' && (
 							<textarea value={form[f.name]} onChange={(e) => setField(f.name, e.target.value)} />
+						)}
+						{f.type === 'specs' && (
+							<textarea
+								rows={5}
+								placeholder={'One per line, for example:\nKV: 1950\nWeight: 33 g'}
+								value={form[f.name]}
+								onChange={(e) => setField(f.name, e.target.value)}
+							/>
 						)}
 						{f.type === 'checkbox' && (
 							<input type="checkbox" checked={!!form[f.name]} onChange={(e) => setField(f.name, e.target.checked)} />
