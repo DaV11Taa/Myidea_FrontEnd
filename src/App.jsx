@@ -1,48 +1,48 @@
-import { useEffect, useState } from "react";
 import AdminPage from './admin/AdminPage'
+import InfoBar from './shop/InfoBar'
+import Header from './shop/Header'
+import Footer from './shop/Footer'
+import Catalog from './shop/Catalog'
+import ItemPage from './shop/ItemPage'
+import CartPage from './shop/CartPage'
+import AccountPage from './shop/AccountPage'
+import { useHashRoute, getCheckoutQuery } from './shop/route'
+import './shop/shop.css'
 
-const API_URL = import.meta.env.VITE_API_URL;
+// Picks the view from the address: #/ , #/part/<id> , #/cart , #/account , #/admin
+function View({ route }) {
+	// Coming back from Stripe ("/?checkout=..."): show the cart with the result on top
+	if (getCheckoutQuery().checkout) return <CartPage />
 
-function App() {
-	const [health, setHealth] = useState(null);
-	const [error, setError] = useState("");
-	const [products, setProducts] = useState([]);
-
-	useEffect(() => {
-		fetch(`${API_URL}/health`)
-			.then((res) => res.json())
-			.then(setHealth)
-			.catch((err) => setError(err.message));
-	}, []);
-
-	useEffect(() => {
-		fetch(`${API_URL}/api/products`)
-			.then((res) => res.json())
-			.then(setProducts)
-			.catch((err) => setError(err.message));
-	}, []);
-
-	return (
-		<main>
-			<h1>My Idea</h1>
-			{error && <p>Could not reach the API: {error}</p>}
-			{!health && !error && <p>Checking the server...</p>}
-			{health && (
-				<p>
-					API: {health.status} · Database: {health.database}
-				</p>
-			)}
-			<ul>
-				{products.map((p) => (
-					<li key={p._id}>
-						{p.title} · ${p.price}
-					</li>
-				))}
-			</ul>
-			<hr />
-			<AdminPage />
-		</main>
-	);
+	if (route.page === 'part') return <ItemPage key={route.id} id={route.id} />
+	if (route.page === 'cart') return <CartPage />
+	if (route.page === 'account') return <AccountPage />
+	if (route.page === 'admin') {
+		return (
+			<div className="admin-area">
+				<AdminPage />
+			</div>
+		)
+	}
+	// "#/?q=2207" searches, "#/?category=<id>" (from the item page) picks a category.
+	// key: a new address starts the catalog fresh (other filters cleared, page 1)
+	const search = route.query.get('q') || ''
+	const category = route.query.get('category') || ''
+	return <Catalog key={`${search}|${category}`} search={search} startCategory={category} />
 }
 
-export default App;
+export default function App() {
+	const route = useHashRoute()
+	const search = route.page === 'catalog' ? route.query.get('q') || '' : ''
+
+	return (
+		<div className="page">
+			<InfoBar />
+			<Header search={search} />
+			<main className="main">
+				<View route={route} />
+			</main>
+			<Footer />
+		</div>
+	)
+}
