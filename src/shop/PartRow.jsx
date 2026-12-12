@@ -37,7 +37,7 @@ function AddButton({ product, onError }) {
 // Phones: a short row, and the whole row is a link to the item page.
 export default function PartRow({ product }) {
 	const [error, setError] = useState('')
-	const link = `#/part/${product._id}`
+	const link = `/part/${product._id}`
 	const specs = (product.specs || []).slice(0, 3)
 
 	return (

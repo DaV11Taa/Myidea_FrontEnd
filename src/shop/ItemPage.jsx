@@ -4,6 +4,7 @@ import { addOrLogin, money } from './cart'
 import StockPill from './StockPill'
 import PartRow from './PartRow'
 import QuantityStepper from './QuantityStepper'
+import { usePageMeta, productData, shortDescription } from './seo'
 
 // Nobody may put more than 10 of one part in the cart (the server says the same)
 const MAX_QUANTITY = 10
@@ -105,12 +106,21 @@ export default function ItemPage({ id }) {
 			.catch(() => setOthers([])) // the page still works without "Often bought together"
 	}, [id])
 
+	// Title, description, picture and price for Google. A missing part is not shown in search (noindex)
+	usePageMeta({
+		title: product?.title || (error ? 'Part not found' : ''),
+		description: product ? shortDescription(product) : undefined,
+		image: product?.images?.[0]?.url,
+		noindex: Boolean(error),
+		data: product ? productData(product) : null,
+	})
+
 	if (error) {
 		return (
 			<section className="content item-missing">
 				<h1>This part is not for sale right now.</h1>
 				{error !== 'Product not found' && <p className="error">{error}</p>}
-				<a className="button" href="#/">
+				<a className="button" href="/">
 					Back to the catalog
 				</a>
 			</section>
@@ -124,11 +134,11 @@ export default function ItemPage({ id }) {
 	return (
 		<div className="content item-page">
 			<nav className="breadcrumb" aria-label="Breadcrumb">
-				<a href="#/">Parts</a>
+				<a href="/">Parts</a>
 				{category && (
 					<>
 						{' / '}
-						<a href={`#/?category=${category._id}`}>{category.name}</a>
+						<a href={`/?category=${category._id}`}>{category.name}</a>
 					</>
 				)}
 				{' / '}

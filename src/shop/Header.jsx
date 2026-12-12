@@ -10,7 +10,7 @@ function SearchBox({ startText }) {
 	function handleSubmit(e) {
 		e.preventDefault()
 		const q = text.trim()
-		go(q ? `#/?q=${encodeURIComponent(q)}` : '#/')
+		go(q ? `/?q=${encodeURIComponent(q)}` : '/')
 	}
 
 	return (
@@ -33,7 +33,7 @@ export default function Header({ search }) {
 	return (
 		<header className="header">
 			<div className="header-row">
-				<a className="logo" href="#/">
+				<a className="logo" href="/">
 					<span className="logo-mark">RL</span>
 					<span className="logo-name">RotorLab</span>
 				</a>
@@ -56,7 +56,7 @@ export default function Header({ search }) {
 							Log in
 						</button>
 					)}
-					<a className="cart-button" href="#/cart">
+					<a className="cart-button" href="/cart">
 						Cart · {cart ? cart.count : 0}
 					</a>
 				</div>

@@ -3,6 +3,9 @@ import ResourceAdmin from './ResourceAdmin'
 import LoginForm from './LoginForm'
 import Dashboard from './Dashboard'
 import PriceCheck from './PriceCheck'
+import OrdersAdmin from './OrdersAdmin'
+import SalesDashboard from './SalesDashboard'
+import CustomersAdmin from './CustomersAdmin'
 import { getToken, clearToken, authFetch } from './auth'
 
 const API_URL = import.meta.env.VITE_API_URL
@@ -117,6 +120,9 @@ export default function AdminPage() {
 				<button onClick={() => setTab('categories')}>Categories</button>
 				<button onClick={() => setTab('users')}>Users</button>
 				<button onClick={() => setTab('prices')}>Price check</button>
+				<button onClick={() => setTab('orders')}>Orders</button>
+				<button onClick={() => setTab('sales')}>Sales</button>
+				<button onClick={() => setTab('customers')}>Customers</button>
 				<button onClick={logout} style={{ marginLeft: 'auto' }}>Log out</button>
 			</nav>
 			{tab === 'dashboard' && <Dashboard />}
@@ -144,6 +150,9 @@ export default function AdminPage() {
 				/>
 			)}
 			{tab === 'prices' && <PriceCheck />}
+			{tab === 'orders' && <OrdersAdmin />}
+			{tab === 'sales' && <SalesDashboard />}
+			{tab === 'customers' && <CustomersAdmin />}
 		</div>
 	)
 }

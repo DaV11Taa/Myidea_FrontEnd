@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useCustomer } from './customer'
+import { usePageMeta } from './seo'
 import { useCart, setQuantity, goToCheckout, money } from './cart'
 import { getCheckoutQuery, goToLogin } from './route'
 import QuantityStepper from './QuantityStepper'
@@ -35,7 +36,7 @@ function CartLine({ item }) {
 			)}
 
 			<div className="cart-line-info">
-				<a className="cart-line-title" href={`#/part/${item.productId}`}>
+				<a className="cart-line-title" href={`/part/${item.productId}`}>
 					{item.title}
 				</a>
 				<span className="cart-line-price">{money(item.price)}</span>
@@ -105,7 +106,7 @@ function EmptyCart() {
 		<div className="empty-cart">
 			<h2>Your cart is empty.</h2>
 			<p className="muted">Start with a part from the categories, or a full kit.</p>
-			<a className="button" href="#/">
+			<a className="button" href="/">
 				Shop parts
 			</a>
 		</div>
@@ -113,6 +114,7 @@ function EmptyCart() {
 }
 
 export default function CartPage() {
+	usePageMeta({ title: 'Cart', noindex: true })
 	const customer = useCustomer()
 	const cart = useCart()
 	const { checkout, sessionId } = getCheckoutQuery()

@@ -32,7 +32,7 @@ export default function KitCard({ products }) {
 						<span className="kit-check">✓</span>
 						<strong>{row.label}</strong>
 						{row.product ? (
-							<a href={`#/part/${row.product._id}`}>
+							<a href={`/part/${row.product._id}`}>
 								{row.product.title}, {money(row.product.price)}
 							</a>
 						) : (

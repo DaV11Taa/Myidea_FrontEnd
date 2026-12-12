@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { shopFetch } from './customer'
 import { go } from './route'
+import { usePageMeta } from './seo'
 import KitCard from './KitCard'
 import CategoryTiles from './CategoryTiles'
 import Filters from './Filters'
@@ -116,6 +117,7 @@ function Results({ list, onPage, onClear }) {
 }
 
 export default function Catalog({ search, startCategory = '' }) {
+	usePageMeta({ title: search ? `Results for "${search}"` : '' })
 	const [filters, setFilters] = useState({ ...NO_FILTERS, category: startCategory })
 	const [page, setPage] = useState(1)
 	const [facets, setFacets] = useState(null) // the numbers for the tiles and the sidebar
@@ -153,7 +155,7 @@ export default function Catalog({ search, startCategory = '' }) {
 	function clearFilters() {
 		setFilters(NO_FILTERS)
 		setPage(1)
-		if (search || startCategory) go('#/')
+		if (search || startCategory) go('/')
 	}
 
 	function changePage(newPage) {
@@ -193,7 +195,7 @@ export default function Catalog({ search, startCategory = '' }) {
 					{search && (
 						<p className="search-note">
 							Search: “{search}” ·{' '}
-							<button className="text-button" onClick={() => go('#/')}>
+							<button className="text-button" onClick={() => go('/')}>
 								clear
 							</button>
 						</p>

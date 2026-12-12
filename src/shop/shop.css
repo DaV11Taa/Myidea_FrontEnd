@@ -1346,3 +1346,52 @@
 		font-size: 24px;
 	}
 }
+
+/* ---------- My orders (account page) ---------- */
+
+.my-orders {
+	display: grid;
+	gap: 14px;
+	width: 100%;
+	max-width: 720px;
+	margin-top: 32px;
+}
+
+.my-orders h2 {
+	font-size: 28px;
+}
+
+.order-card {
+	display: grid;
+	gap: 10px;
+	padding: 20px 24px;
+	background: var(--surface);
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+}
+
+.order-card-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 14px;
+}
+
+.order-number {
+	font: 600 15px/1.2 var(--mono);
+}
+
+.order-card-head .pill {
+	margin-left: auto;
+}
+
+.order-items {
+	margin: 0;
+	padding-left: 18px;
+	color: var(--muted);
+}
+
+.order-total {
+	font-family: var(--mono);
+	font-weight: 600;
+}

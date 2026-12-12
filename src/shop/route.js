@@ -1,29 +1,56 @@
 import { useEffect, useState } from 'react'
 
-// "#/part/123?q=motor" → { page: 'part', id: '123', query: URLSearchParams }
-function readHash() {
-	const [path, search = ''] = window.location.hash.replace(/^#\/?/, '').split('?')
-	const [page, id] = path.split('/')
-	return { page: page || 'catalog', id, query: new URLSearchParams(search) }
+// "/part/123?q=motor" → { page: 'part', id: '123', query: URLSearchParams }
+// Real addresses (not "#/part/123"): Google reads the part after # as "the same page"
+function readAddress() {
+	const [page, id] = window.location.pathname.replace(/^\/+/, '').split('/')
+	return { page: page || 'catalog', id, query: new URLSearchParams(window.location.search) }
 }
 
-// React hook: which view to show. Updates when the address hash changes (links, back button)
-export function useHashRoute() {
-	const [route, setRoute] = useState(readHash)
+// Links shared before this lesson look like "/#/part/123". Turn them into "/part/123"
+function upgradeOldLink() {
+	const hash = window.location.hash
+	if (hash.startsWith('#/')) window.history.replaceState(null, '', hash.slice(1))
+}
+
+// A click on <a href="/part/123"> inside our site: change the address WITHOUT reloading the page.
+// Ctrl/Cmd+click, middle click and links to other sites keep their normal browser behaviour.
+function onLinkClick(event) {
+	if (event.defaultPrevented || event.button !== 0) return
+	if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+	const link = event.target.closest?.('a[href]')
+	if (!link || link.target || link.hasAttribute('download')) return
+	const url = new URL(link.href)
+	if (url.origin !== window.location.origin) return
+	event.preventDefault()
+	go(url.pathname + url.search)
+}
+
+// React hook: which view to show. Updates on our links, go(), and the back/forward buttons
+export function useRoute() {
+	const [route, setRoute] = useState(() => {
+		upgradeOldLink()
+		return readAddress()
+	})
 	useEffect(() => {
-		const update = () => setRoute(readHash())
-		window.addEventListener('hashchange', update)
-		window.addEventListener('route', update)
+		const update = () => setRoute(readAddress())
+		window.addEventListener('popstate', update) // back and forward buttons
+		window.addEventListener('route', update) // our own go()
+		document.addEventListener('click', onLinkClick)
 		return () => {
-			window.removeEventListener('hashchange', update)
+			window.removeEventListener('popstate', update)
 			window.removeEventListener('route', update)
+			document.removeEventListener('click', onLinkClick)
 		}
 	}, [])
 	return route
 }
 
-export function go(hash) {
-	window.location.hash = hash
+// go('/cart'): a new address in the history (so Back works), and the view updates
+export function go(address) {
+	if (address === window.location.pathname + window.location.search) return
+	window.history.pushState(null, '', address)
+	window.dispatchEvent(new Event('route'))
 }
 
 // Stripe sends the customer back to "/?checkout=success&session_id=..." or "/?checkout=cancelled"
@@ -34,7 +61,7 @@ export function getCheckoutQuery() {
 
 // Remove "?checkout=..." from the address without reloading the page
 export function clearCheckoutQuery() {
-	window.history.replaceState(null, '', `${window.location.pathname}#/cart`)
+	window.history.replaceState(null, '', '/cart')
 	window.dispatchEvent(new Event('route'))
 }
 
@@ -44,14 +71,15 @@ let afterLogin = null
 // Send the visitor to the login page and remember the page they were on.
 // "then" is an optional job for after the login, for example { add: productId, quantity: 2 }
 export function goToLogin(message = '', then = null) {
-	const back = window.location.hash.startsWith('#/account') ? '#/' : window.location.hash || '#/'
+	const here = window.location.pathname + window.location.search
+	const back = here.startsWith('/account') ? '/' : here
 	afterLogin = { back, message, then }
-	go('#/account')
+	go('/account')
 }
 
 // Read (and forget) what goToLogin remembered
 export function takeAfterLogin() {
-	const value = afterLogin || { back: '#/', message: '', then: null }
+	const value = afterLogin || { back: '/', message: '', then: null }
 	afterLogin = null
 	return value
 }

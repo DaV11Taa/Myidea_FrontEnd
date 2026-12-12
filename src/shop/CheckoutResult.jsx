@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getCheckoutResult, refreshCart, money } from './cart'
+import { getCheckoutResult, refreshCart, money, orderNumber } from './cart'
 import { clearCheckoutQuery } from './route'
 
 // OK / Back: take "?checkout=..." out of the address and load the cart again
@@ -64,6 +64,11 @@ function Success({ sessionId }) {
 	return (
 		<div className="result-card result-paid">
 			<h2>Thank you! Your payment of {money(result.total)} went through.</h2>
+			{result.orderId && (
+				<p>
+					Your order number is <b>{orderNumber(result.orderId)}</b>. You can follow it under Account.
+				</p>
+			)}
 			<p>A receipt is on its way to {result.email}. Your cart is empty again.</p>
 			<button className="button button-primary" onClick={close}>
 				OK

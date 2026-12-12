@@ -50,6 +50,16 @@ export function getCheckoutResult(sessionId) {
 	return shopFetch(`/api/checkout/session/${sessionId}`)
 }
 
+// GET /api/orders/mine → my orders, newest first
+export function getMyOrders() {
+	return shopFetch('/api/orders/mine')
+}
+
+// "#0A1B2C": the last 6 characters of an order's id, the same number the admin sees
+export function orderNumber(id) {
+	return `#${String(id).slice(-6).toUpperCase()}`
+}
+
 // 12.5 → "12.50 ₾"
 export function money(amount) {
 	return `${Number(amount).toFixed(2)} ₾`
