@@ -1,6 +1,6 @@
 {
   "rewrites": [
-    { "source": "/sitemap.xml", "destination": "https://YOUR-BACKEND.vercel.app/sitemap.xml" },
+    { "source": "/sitemap.xml", "destination": "https://myidea-back-end.vercel.app/sitemap.xml" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

@@ -7,4 +7,4 @@ Disallow: /cart
 Disallow: /account
 
 # Change this to YOUR shop's address
-Sitemap: https://rotorlab.example.com/sitemap.xml
+Sitemap: https://myidea-front-end.vercel.app/sitemap.xml
