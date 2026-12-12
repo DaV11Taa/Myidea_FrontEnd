@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useCustomer, loginCustomer, registerCustomer, logoutCustomer } from './customer'
 import { addToCart } from './cart'
 import { go, peekAfterLogin, takeAfterLogin } from './route'
+import { usePageMeta } from './seo'
+import MyOrders from './MyOrders'
 
 function LoggedIn({ customer }) {
 	return (
@@ -16,6 +18,7 @@ function LoggedIn({ customer }) {
 }
 
 export default function AccountPage() {
+	usePageMeta({ title: 'Account', noindex: true })
 	const customer = useCustomer()
 	const [mode, setMode] = useState('login') // 'login' or 'register'
 	const [name, setName] = useState('')
@@ -58,6 +61,7 @@ export default function AccountPage() {
 			<section className="content account">
 				<LoggedIn customer={customer} />
 				{error && <p className="error account-after-error">{error}</p>}
+				<MyOrders />
 			</section>
 		)
 	}

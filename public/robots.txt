@@ -1,0 +1,10 @@
+# Every search engine may read the shop...
+User-agent: *
+Allow: /
+# ...except the private pages (they also say "noindex" themselves)
+Disallow: /admin
+Disallow: /cart
+Disallow: /account
+
+# Change this to YOUR shop's address
+Sitemap: https://rotorlab.example.com/sitemap.xml
